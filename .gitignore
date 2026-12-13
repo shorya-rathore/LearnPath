@@ -1,0 +1,16 @@
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Data stays local and is never committed
+data/raw/
+data/processed/
+
+# Notebook and editor state
+.ipynb_checkpoints/
+.vscode/
+
