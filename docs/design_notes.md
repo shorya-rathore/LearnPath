@@ -68,6 +68,8 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - Validation results were similar: skill average AUC 0.6244, logistic 0.7146, BKT 0.7016. Results are in `reports/step5_metrics.csv`; `reports/step5_calibration.png` plots test probability calibration.
 - Metrics are calculated on expanded skill-level rows, so a single multi-skill problem contributes one row for each skill. `order_id` is the dataset's ordering proxy, not a verified timestamp. Results are predictive comparisons on this split, not evidence that the project improves learning outcomes.
 - The BKT experiment used two random starts and up to 40 EM rounds per skill to keep the run manageable. The same fixed student split and fitted training models are used for the reported validation and test metrics.
+- Step 5 also evaluates the simulator's 120,000 synthetic interactions using a deterministic student-held-out 70/10/20 split. On the 24,000-row test split, skill average scored AUC 0.5438 / log loss 0.6640 / Brier 0.2356; logistic regression 0.7613 / 0.5728 / 0.1918; BKT 0.7665 / 0.5444 / 0.1833. BKT performs best on these synthetic logs, which were generated from BKT-like learning rules.
+- The combined results table is `reports/step5_metrics.csv`; separate calibration plots are saved for ASSISTments and synthetic test splits. Hidden synthetic mastery states are not used as model features or labels in this answer-prediction evaluation.
 
 ## Step 6: prerequisite-aware recommendations
 

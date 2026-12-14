@@ -6,11 +6,22 @@ The first development step is to inspect the ASSISTments mathematics dataset and
 
 ## Project status
 
-Steps 0–6 are implemented. The current benchmark compares three ways to predict a student's next answer, and the recommender selects concepts that are ready to practise. See [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
+Steps 0–5 are complete, and the concept graph/recommender from Step 7 is implemented. Step 6 (at-risk prediction) remains. The benchmark compares three ways to predict a student's next answer. See [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
 
 ## Current benchmark
 
-On the held-out ASSISTments test students, the skill-average baseline reached AUC 0.635, logistic regression reached 0.726, and BKT reached 0.718. Logistic regression had the lowest log loss (0.566); BKT was close (0.588). Higher AUC and lower log loss/Brier score are better. These are answer-prediction results, not a measurement of learning improvement. The metrics and calibration chart are in `reports/`.
+On held-out students, the test results are:
+
+| Dataset | Method | AUC (higher is better) | Log loss (lower is better) | Brier (lower is better) |
+| --- | --- | ---: | ---: | ---: |
+| ASSISTments | Skill average | 0.635 | 0.621 | 0.215 |
+| ASSISTments | Logistic regression | 0.726 | 0.566 | 0.191 |
+| ASSISTments | BKT | 0.718 | 0.588 | 0.198 |
+| Synthetic physics | Skill average | 0.544 | 0.664 | 0.236 |
+| Synthetic physics | Logistic regression | 0.761 | 0.573 | 0.192 |
+| Synthetic physics | BKT | 0.767 | 0.544 | 0.183 |
+
+Logistic regression leads on ASSISTments; BKT leads on the synthetic data generated with BKT-like rules. These scores measure answer prediction, not whether students learn more. The full validation and test metrics and calibration plots are in `reports/`.
 
 To reproduce the comparison after preparing the local dataset, activate the project's Python environment and run:
 
