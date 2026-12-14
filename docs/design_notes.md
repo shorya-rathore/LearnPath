@@ -40,3 +40,12 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - The pipeline makes deterministic student-held-out splits (seed 42): train 2,897 students / 236,463 rows; validation 414 / 32,868; test 828 / 65,571. No student appears in more than one split.
 - The processed files contain 334,902 expanded skill-level rows from 4,139 students. They are written to `data/processed/{train,validation,test}.csv`, which is ignored by Git. The original raw CSV remains unchanged and untracked.
 - The cleaning and split tests pass; Ruff reports no issues.
+
+## Synthetic physics simulator
+
+- `simulator/physics_graph.json` defines 13 concepts in a prerequisite DAG. `src/learnpath/graph.py` uses Kahn's algorithm to return a prerequisite-first order and reject cycles or unknown prerequisite IDs.
+- `simulator/simulate.py` starts each student with independent concept mastery at 0.25. It only schedules concepts after their prerequisites are mastered. Correctness uses `P(correct | known) = 1 - slip` and `P(correct | unknown) = guess`; an unknown concept becomes known after practice with probability `learn`.
+- Default generation parameters are prior 0.25, learn 0.20, guess 0.20, and slip 0.10. The simulator uses the same parameters for every student and concept; it is a controlled validation dataset, not a realistic model of all student variation.
+- The default run generated 120,000 interactions (2,000 students × 60 attempts), plus a separate hidden-state CSV. Observed counts estimated guess 0.1977, slip 0.1011, and learning 0.2001; observed correctness 0.6112 was close to the state-based expected rate 0.6128.
+- Synthetic output is written under `data/synthetic/` and ignored by Git, so hidden mastery labels are not pushed with source code.
+- Simulator and pipeline tests pass (10 total); Ruff passes.

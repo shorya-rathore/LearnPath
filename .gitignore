@@ -9,6 +9,7 @@ __pycache__/
 # Data stays local and is never committed
 data/raw/
 data/processed/
+data/synthetic/
 
 # Notebook and editor state
 .ipynb_checkpoints/
