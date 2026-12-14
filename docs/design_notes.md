@@ -32,3 +32,11 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - `order_id` is present on every row and is unique across all 346,860 rows.
 - The CSV's stored row order is not a reliable sequence: 2,907 of 4,217 students have rows that are not already increasing by `order_id`.
 - The selected file has no timestamp column, and the official data page does not define `order_id` as a timestamp. We will use numeric `order_id` as a reproducible within-student ordering convention, while describing it as an order proxy rather than verified wall-clock time.
+
+## Cleaning pipeline and splits
+
+- `src/learnpath/preprocess.py` drops exact duplicate rows and rows missing `user_id`, `skill_id`, `order_id`, or a valid binary `correct` value. It expands each combined skill tag into one skill per row, filters skills with fewer than 50 distinct students, and sorts by `user_id`, numeric `order_id`, and `skill_id`.
+- Multi-skill assumption: a response to a problem tagged with multiple skills is treated as evidence for each listed skill. This preserves those records, but repeats that response in skill-level data and can give multi-tagged problems extra weight in later model metrics.
+- The pipeline makes deterministic student-held-out splits (seed 42): train 2,897 students / 236,463 rows; validation 414 / 32,868; test 828 / 65,571. No student appears in more than one split.
+- The processed files contain 334,902 expanded skill-level rows from 4,139 students. They are written to `data/processed/{train,validation,test}.csv`, which is ignored by Git. The original raw CSV remains unchanged and untracked.
+- The cleaning and split tests pass; Ruff reports no issues.
