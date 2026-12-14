@@ -88,3 +88,12 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - Test eligible-student counts shrink from 375 at 5 attempts to 233 at 30 because each student must have at least N+20 observed attempts. This limits how representative the longer-window results are.
 - At-risk prevalence was about 20% in these eligible test samples. The chart and full metrics are `reports/step6_at_risk_early_warning.png` and `reports/step6_at_risk_metrics.csv`.
 - The source has no timestamps or session gaps, so it cannot reliably identify dropout or time-based disengagement. This module predicts low future accuracy, not dropout. It is an offline warning experiment, not a validated student intervention.
+
+## Step 8: API and dashboard demo
+
+- `src/learnpath/api.py` exposes `POST /attempt`, `GET /mastery/{user_id}`, and `GET /recommend/{user_id}`. It also exposes `GET /concepts` to fill the dashboard's concept selector and `GET /` for the simple HTML page.
+- An attempt's predicted chance of correctness is calculated before the answer is used. The response is then used to update BKT mastery. This preserves the correct predict-then-update order.
+- `src/learnpath/store.py` stores student state in a thread-safe in-memory dictionary and writes an atomic JSON snapshot to ignored `data/state/students.json`. State reloads when the app starts again.
+- The demo uses the 13-concept synthetic physics DAG and the default BKT parameters (initial mastery 0.25, learn 0.20, guess 0.20, slip 0.10), not per-concept estimates fitted from ASSISTments.
+- The dashboard at `static/index.html` lets a user enter a learner ID, choose a concept, record a correct/incorrect answer, and view mastery and recommendations.
+- The API handler logic, snapshot reload, OpenAPI route schema, concept validation, and dashboard content are covered by tests. The desktop test environment's FastAPI TestClient hangs while starting its local socket, so automated tests invoke registered route handlers directly instead of sending HTTP requests. A live-server smoke test remains useful on the user's machine.

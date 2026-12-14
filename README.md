@@ -35,3 +35,15 @@ The raw and processed ASSISTments data are kept local and are not included in Gi
 
 Here, "at risk" means scoring below 50% on the next 20 unique practice events. On held-out students, the logistic model's AUC was 0.739 after 5 attempts, 0.783 after 10, 0.829 after 20, and 0.845 after 30. The simple early-accuracy baseline was slightly stronger at 30 attempts (AUC 0.849). Only students with enough observed events for both the early window and 20 future answers are included; the test sample falls from 375 students at 5 attempts to 233 at 30. The data has no timestamps, so this experiment cannot measure dropout timing. Full results and the early-warning plot are in `reports/`.
 
+## API and dashboard demo
+
+Start the local service from the project folder:
+
+```powershell
+python -m uvicorn learnpath.api:app --reload
+```
+
+Open `http://127.0.0.1:8000/` for the practice demo or `http://127.0.0.1:8000/docs` to try the API. `POST /attempt` accepts a learner ID, a physics concept ID, and whether the answer was correct. `GET /mastery/{user_id}` shows saved mastery; `GET /recommend/{user_id}` suggests ready concepts. Student state is kept in memory and written to a local JSON snapshot under ignored `data/state/`.
+
+This demo currently uses the documented default BKT probabilities rather than parameters fitted for each concept. It uses the small physics concept graph and is intended for local demonstration.
+

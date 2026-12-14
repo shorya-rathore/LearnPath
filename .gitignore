@@ -10,6 +10,7 @@ __pycache__/
 data/raw/
 data/processed/
 data/synthetic/
+data/state/
 
 # Local project handoff and editor state
 docs/PROJECT_STATE.md

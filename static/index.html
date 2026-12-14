@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LearnPath Practice Demo</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #17202a; background: #f4f7fb; }
+      body { margin: 0; padding: 2rem 1rem; }
+      main { max-width: 760px; margin: auto; }
+      h1 { margin-bottom: .3rem; }
+      .muted { color: #566573; }
+      section { background: white; border: 1px solid #dfe6ee; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; }
+      label { display: block; font-weight: 600; margin: .8rem 0 .3rem; }
+      input, select, button { font: inherit; padding: .65rem .75rem; border-radius: 7px; border: 1px solid #aebac6; }
+      input, select { width: 100%; box-sizing: border-box; }
+      button { cursor: pointer; background: #1769aa; color: white; border: 0; margin: .75rem .4rem .1rem 0; }
+      button.secondary { background: #eaf1f7; color: #17202a; border: 1px solid #c5d2df; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f9fb; padding: 1rem; border-radius: 8px; }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+      #message { min-height: 1.5rem; color: #a93226; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>LearnPath Practice Demo</h1>
+      <p class="muted">Record a practice answer to update the learner’s estimated mastery and see what to practise next.</p>
+      <section>
+        <div class="row">
+          <div>
+            <label for="userId">Learner ID</label>
+            <input id="userId" value="student-1" autocomplete="off" />
+          </div>
+          <div>
+            <label for="concept">Concept</label>
+            <select id="concept"></select>
+          </div>
+        </div>
+        <button id="correctButton">Record correct answer</button>
+        <button id="incorrectButton" class="secondary">Record incorrect answer</button>
+        <button id="refreshButton" class="secondary">Refresh progress</button>
+        <div id="message" role="status"></div>
+      </section>
+      <div class="row">
+        <section>
+          <h2>Progress</h2>
+          <pre id="mastery">No progress loaded yet.</pre>
+        </section>
+        <section>
+          <h2>Suggested practice</h2>
+          <pre id="recommendations">No suggestions loaded yet.</pre>
+        </section>
+      </div>
+    </main>
+    <script>
+      const userId = document.querySelector('#userId');
+      const concept = document.querySelector('#concept');
+      const message = document.querySelector('#message');
+      const mastery = document.querySelector('#mastery');
+      const recommendations = document.querySelector('#recommendations');
+
+      async function request(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'The request failed.');
+        return data;
+      }
+
+      async function refresh() {
+        const id = encodeURIComponent(userId.value.trim());
+        if (!id) throw new Error('Enter a learner ID first.');
+        const [progress, suggestions] = await Promise.all([
+          request(`/mastery/${id}`),
+          request(`/recommend/${id}`),
+        ]);
+        mastery.textContent = JSON.stringify(progress, null, 2);
+        recommendations.textContent = JSON.stringify(suggestions.recommendations, null, 2);
+        message.textContent = '';
+      }
+
+      async function recordAnswer(correct) {
+        try {
+          const result = await request('/attempt', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId.value.trim(), skill_id: concept.value, correct }),
+          });
+          message.textContent = `Prediction before answer: ${(100 * result.predicted_correct).toFixed(1)}% correct. Mastery is now ${(100 * result.mastery).toFixed(1)}%.`;
+          await refresh();
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      }
+
+      document.querySelector('#correctButton').addEventListener('click', () => recordAnswer(true));
+      document.querySelector('#incorrectButton').addEventListener('click', () => recordAnswer(false));
+      document.querySelector('#refreshButton').addEventListener('click', () => refresh().catch(error => { message.textContent = error.message; }));
+
+      request('/concepts')
+        .then(data => {
+          for (const id of data.concepts) {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = id.replaceAll('_', ' ');
+            concept.append(option);
+          }
+          return refresh();
+        })
+        .catch(error => { message.textContent = error.message; });
+    </script>
+  </body>
+</html>
