@@ -2,3 +2,33 @@
 
 Record dataset findings, modelling decisions, and implementation trade-offs here as the project develops.
 
+## ASSISTments source review
+
+- Official source: https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010
+- The dataset contains mathematics learning interactions.
+- The source reports duplicate rows in the original files and provides a corrected version with one row per student-problem. Multiple skill tags are combined in that row.
+- The source asks publications using this data to include the dataset page URL and recommends citing Feng, Heffernan, and Koedinger (2009).
+- License: I could not find a formal license on the source page. Confirm usage terms before redistributing the data.
+- Planned file: the corrected, skill-collapsed CSV.
+
+## Initial ASSISTments exploration
+
+- File: corrected, skill-collapsed 2009–2010 CSV.
+- Size: 346,860 rows and 31 columns.
+- Students: 4,217.
+- Exact duplicate rows: 0.
+- Missing student IDs: 0.
+- Missing skill IDs: 63,755.
+- Correct-answer rate overall: 64.5%.
+- Attempts per student: median 23, average 82.3, maximum 1,383. The high maximum makes the average much larger than the median.
+- `Unnamed: 0` is a row number from 1 to 346,860, not a learning feature.
+- `skill_id` may list multiple skills in one row. Splitting the combined labels produced 123 individual IDs.
+- In the 10 most common skills shown, correct rates ranged from 49.0% to 79.2%. Multi-skill rows contribute to each listed skill's rate.
+- After splitting multi-skill rows for profiling, 123 individual skill IDs were found. Twenty-nine skills occur for fewer than 50 students; the other 94 meet the plan's example threshold. The most common skills have 412–1,353 students, while the rarest have only 1–5 attempts. A multi-skill response is counted once under each skill it lists.
+- `scripts/explore_data.py` reproduces the main dataset and skill-coverage summaries. It reads the raw CSV using `cp1252` encoding and does not modify it.
+
+## Interaction ordering
+
+- `order_id` is present on every row and is unique across all 346,860 rows.
+- The CSV's stored row order is not a reliable sequence: 2,907 of 4,217 students have rows that are not already increasing by `order_id`.
+- The selected file has no timestamp column, and the official data page does not define `order_id` as a timestamp. We will use numeric `order_id` as a reproducible within-student ordering convention, while describing it as an order proxy rather than verified wall-clock time.
