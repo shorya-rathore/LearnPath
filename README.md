@@ -6,7 +6,7 @@ The first development step is to inspect the ASSISTments mathematics dataset and
 
 ## Project status
 
-Steps 0–5 are complete, and the concept graph/recommender from Step 7 is implemented. Step 6 (at-risk prediction) remains. The benchmark compares three ways to predict a student's next answer. See [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
+Steps 0–5 and Step 7 are implemented. The Step 6 early-warning module predicts low future accuracy from a student's first N answers. See [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
 
 ## Current benchmark
 
@@ -30,4 +30,8 @@ python scripts/run_experiments.py
 ```
 
 The raw and processed ASSISTments data are kept local and are not included in Git.
+
+## Early warning experiment
+
+Here, "at risk" means scoring below 50% on the next 20 unique practice events. On held-out students, the logistic model's AUC was 0.739 after 5 attempts, 0.783 after 10, 0.829 after 20, and 0.845 after 30. The simple early-accuracy baseline was slightly stronger at 30 attempts (AUC 0.849). Only students with enough observed events for both the early window and 20 future answers are included; the test sample falls from 375 students at 5 attempts to 233 at 30. The data has no timestamps, so this experiment cannot measure dropout timing. Full results and the early-warning plot are in `reports/`.
 

@@ -71,10 +71,20 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - Step 5 also evaluates the simulator's 120,000 synthetic interactions using a deterministic student-held-out 70/10/20 split. On the 24,000-row test split, skill average scored AUC 0.5438 / log loss 0.6640 / Brier 0.2356; logistic regression 0.7613 / 0.5728 / 0.1918; BKT 0.7665 / 0.5444 / 0.1833. BKT performs best on these synthetic logs, which were generated from BKT-like learning rules.
 - The combined results table is `reports/step5_metrics.csv`; separate calibration plots are saved for ASSISTments and synthetic test splits. Hidden synthetic mastery states are not used as model features or labels in this answer-prediction evaluation.
 
-## Step 6: prerequisite-aware recommendations
+## Step 7: prerequisite-aware recommendations
 
 - `src/learnpath/recommender.py` accepts per-concept mastery estimates and the prerequisite graph, then returns ready-to-practise concepts ordered by lowest estimated mastery.
 - A prerequisite is considered ready at the configured mastery threshold (default 0.8). Concepts missing from the mastery map default to 0.0, so they are treated as not yet demonstrated. A concept cannot be recommended until all its prerequisites meet the threshold.
 - Ties use prerequisite-first graph order for repeatable recommendations. Each result includes an estimated mastery, priority score (`1 - mastery`), and a plain-language explanation.
 - The function validates the threshold, mastery probabilities, recommendation limit, and graph structure. The graph cycle/unknown prerequisite checks are shared with the existing graph utility.
 - This is a deterministic recommendation rule, not yet a personalized or experimentally validated intervention. It will be connected to the API and student state in later steps.
+
+## Step 6: early at-risk warning
+
+- `src/learnpath/at_risk.py` predicts low future performance from only the first N answers. The label is fewer than 50% correct on the next 20 unique interaction events. N is evaluated at 5, 10, 20, and 30.
+- The cleaned table expands multi-skill answers to multiple rows. For this analysis, rows with the same student and `order_id` are collapsed to one attempt before making windows, so one problem is counted once.
+- Features include accuracy in the first N answers, recent accuracy, change between the early halves, and longest incorrect streak. The logistic model is trained on the existing training-student split and evaluated on held-out test students. A simple rule using only the first-N accuracy is included as a baseline.
+- Test AUC for the logistic model was 0.739, 0.783, 0.829, and 0.845 after 5, 10, 20, and 30 attempts respectively. The early-accuracy baseline had AUC 0.737, 0.777, 0.807, and 0.849. The model improves ranking over the baseline through 20 attempts; at 30 attempts the simple baseline is slightly higher.
+- Test eligible-student counts shrink from 375 at 5 attempts to 233 at 30 because each student must have at least N+20 observed attempts. This limits how representative the longer-window results are.
+- At-risk prevalence was about 20% in these eligible test samples. The chart and full metrics are `reports/step6_at_risk_early_warning.png` and `reports/step6_at_risk_metrics.csv`.
+- The source has no timestamps or session gaps, so it cannot reliably identify dropout or time-based disengagement. This module predicts low future accuracy, not dropout. It is an offline warning experiment, not a validated student intervention.
