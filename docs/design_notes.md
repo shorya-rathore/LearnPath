@@ -58,3 +58,13 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - The fitter batches equal-length student sequences for speed and can fit one model per skill with `fit_bkt_by_skill`.
 - On 1,200 synthetic single-skill students, true parameters `(initial, learn, guess, slip) = (0.20, 0.12, 0.18, 0.07)` were estimated as `(0.2071, 0.1173, 0.1874, 0.0673)`. Log-likelihood rose from -12,000.21 to -11,568.44 in 9 EM iterations.
 - The complete suite passes (19 tests); Ruff passes.
+
+## Step 5: held-out model comparison
+
+- `src/learnpath/features.py` builds per-event history features. For a student's `order_id`, all skill rows belonging to that event receive features before any answer from that event updates the counters. This prevents a multi-skill row from leaking its answer into another row for the same problem.
+- `src/learnpath/evaluate.py` reports AUC, log loss, and Brier score, and replays BKT on held-out students by predicting before updating mastery with each answer.
+- `scripts/run_experiments.py` compares a per-skill training average, a logistic model using skill ID and past skill/student history, and per-skill BKT. Models are fitted using training students only; validation and test students are disjoint from training.
+- On the 65,571-row held-out test split: skill average AUC 0.6350 / log loss 0.6207 / Brier 0.2154; logistic AUC 0.7263 / log loss 0.5665 / Brier 0.1912; BKT AUC 0.7181 / log loss 0.5879 / Brier 0.1979. Higher AUC and lower log loss/Brier are better. Here the logistic model ranks answers and estimates probabilities best, while BKT is close and explicitly tracks changing mastery.
+- Validation results were similar: skill average AUC 0.6244, logistic 0.7146, BKT 0.7016. Results are in `reports/step5_metrics.csv`; `reports/step5_calibration.png` plots test probability calibration.
+- Metrics are calculated on expanded skill-level rows, so a single multi-skill problem contributes one row for each skill. `order_id` is the dataset's ordering proxy, not a verified timestamp. Results are predictive comparisons on this split, not evidence that the project improves learning outcomes.
+- The BKT experiment used two random starts and up to 40 EM rounds per skill to keep the run manageable. The same fixed student split and fitted training models are used for the reported validation and test metrics.

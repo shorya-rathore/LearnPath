@@ -6,5 +6,17 @@ The first development step is to inspect the ASSISTments mathematics dataset and
 
 ## Project status
 
-The repository skeleton is being set up. See [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) for the current handoff and next steps.
+Steps 0–5 are implemented. The current benchmark compares three ways to predict a student's next answer. See [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) for the handoff and [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
+
+## Current benchmark
+
+On the held-out ASSISTments test students, the skill-average baseline reached AUC 0.635, logistic regression reached 0.726, and BKT reached 0.718. Logistic regression had the lowest log loss (0.566); BKT was close (0.588). Higher AUC and lower log loss/Brier score are better. These are answer-prediction results, not a measurement of learning improvement. The metrics and calibration chart are in `reports/`.
+
+To reproduce the comparison after preparing the local dataset, activate the project's Python environment and run:
+
+```powershell
+python scripts/run_experiments.py
+```
+
+The raw and processed ASSISTments data are kept local and are not included in Git.
 
