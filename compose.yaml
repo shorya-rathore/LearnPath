@@ -1,0 +1,11 @@
+services:
+  learnpath:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - learnpath_state:/app/data/state
+    restart: unless-stopped
+
+volumes:
+  learnpath_state:

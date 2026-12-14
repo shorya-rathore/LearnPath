@@ -1,0 +1,14 @@
+.git/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+data/raw/
+data/processed/
+data/synthetic/
+data/state/
+reports/
+docs/PROJECT_STATE.md

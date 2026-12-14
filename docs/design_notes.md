@@ -97,3 +97,11 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - The demo uses the 13-concept synthetic physics DAG and the default BKT parameters (initial mastery 0.25, learn 0.20, guess 0.20, slip 0.10), not per-concept estimates fitted from ASSISTments.
 - The dashboard at `static/index.html` lets a user enter a learner ID, choose a concept, record a correct/incorrect answer, and view mastery and recommendations.
 - The API handler logic, snapshot reload, OpenAPI route schema, concept validation, and dashboard content are covered by tests. The desktop test environment's FastAPI TestClient hangs while starting its local socket, so automated tests invoke registered route handlers directly instead of sending HTTP requests. A live-server smoke test remains useful on the user's machine.
+
+## Step 9: CI and Docker
+
+- `.github/workflows/ci.yml` runs on pushes and pull requests using Python 3.11. It installs the package with development dependencies, runs Ruff, then runs pytest.
+- `Dockerfile` installs LearnPath, includes the physics graph and dashboard, creates a non-root runtime user, and starts Uvicorn on port 8000.
+- `compose.yaml` maps port 8000 and mounts a named volume for `/app/data/state`, so demo progress survives container restarts. Start the service from the repo with `docker compose up --build`; stop it with Ctrl+C.
+- `.dockerignore` excludes virtual environments, raw/processed/synthetic data, reports, and the local project handoff from the build context.
+- Local Ruff and pytest checks pass. Docker is not installed in the current development environment, so the image and Compose service have not yet been built or run locally; verify them on a machine with Docker Desktop or through GitHub before calling Step 9 fully checked.
