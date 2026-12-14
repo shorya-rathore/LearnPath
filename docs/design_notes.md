@@ -68,3 +68,11 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - Validation results were similar: skill average AUC 0.6244, logistic 0.7146, BKT 0.7016. Results are in `reports/step5_metrics.csv`; `reports/step5_calibration.png` plots test probability calibration.
 - Metrics are calculated on expanded skill-level rows, so a single multi-skill problem contributes one row for each skill. `order_id` is the dataset's ordering proxy, not a verified timestamp. Results are predictive comparisons on this split, not evidence that the project improves learning outcomes.
 - The BKT experiment used two random starts and up to 40 EM rounds per skill to keep the run manageable. The same fixed student split and fitted training models are used for the reported validation and test metrics.
+
+## Step 6: prerequisite-aware recommendations
+
+- `src/learnpath/recommender.py` accepts per-concept mastery estimates and the prerequisite graph, then returns ready-to-practise concepts ordered by lowest estimated mastery.
+- A prerequisite is considered ready at the configured mastery threshold (default 0.8). Concepts missing from the mastery map default to 0.0, so they are treated as not yet demonstrated. A concept cannot be recommended until all its prerequisites meet the threshold.
+- Ties use prerequisite-first graph order for repeatable recommendations. Each result includes an estimated mastery, priority score (`1 - mastery`), and a plain-language explanation.
+- The function validates the threshold, mastery probabilities, recommendation limit, and graph structure. The graph cycle/unknown prerequisite checks are shared with the existing graph utility.
+- This is a deterministic recommendation rule, not yet a personalized or experimentally validated intervention. It will be connected to the API and student state in later steps.

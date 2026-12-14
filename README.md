@@ -6,7 +6,7 @@ The first development step is to inspect the ASSISTments mathematics dataset and
 
 ## Project status
 
-Steps 0–5 are implemented. The current benchmark compares three ways to predict a student's next answer. See [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) for the handoff and [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
+Steps 0–6 are implemented. The current benchmark compares three ways to predict a student's next answer, and the recommender selects concepts that are ready to practise. See [`docs/design_notes.md`](docs/design_notes.md) for modelling decisions and data notes.
 
 ## Current benchmark
 

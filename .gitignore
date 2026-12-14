@@ -11,7 +11,7 @@ data/raw/
 data/processed/
 data/synthetic/
 
-# Notebook and editor state
+# Local project handoff and editor state
+docs/PROJECT_STATE.md
 .ipynb_checkpoints/
 .vscode/
-
