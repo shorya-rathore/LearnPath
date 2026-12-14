@@ -49,3 +49,12 @@ Record dataset findings, modelling decisions, and implementation trade-offs here
 - The default run generated 120,000 interactions (2,000 students × 60 attempts), plus a separate hidden-state CSV. Observed counts estimated guess 0.1977, slip 0.1011, and learning 0.2001; observed correctness 0.6112 was close to the state-based expected rate 0.6128.
 - Synthetic output is written under `data/synthetic/` and ignored by Git, so hidden mastery labels are not pushed with source code.
 - Simulator and pipeline tests pass (10 total); Ruff passes.
+
+## Bayesian Knowledge Tracing
+
+- `src/learnpath/bkt.py` implements the manual one-answer mastery update. Bayes' rule first updates mastery from the answer's likelihood; the learning transition then applies `P(L)_next = P(L)_posterior + (1 - P(L)_posterior) * T`.
+- Prediction before an answer is `P(correct) = P(L) * (1 - S) + (1 - P(L)) * G`.
+- Parameter fitting uses the two-state hidden Markov model: unknown students can transition to known with probability `T`, known mastery persists, and answer likelihoods are `G` / `1-G` when unknown and `1-S` / `S` when known. Forward-backward EM is computed in log-space, with multiple random starts; guess is constrained below 0.3 and slip below 0.1 to reduce label switching.
+- The fitter batches equal-length student sequences for speed and can fit one model per skill with `fit_bkt_by_skill`.
+- On 1,200 synthetic single-skill students, true parameters `(initial, learn, guess, slip) = (0.20, 0.12, 0.18, 0.07)` were estimated as `(0.2071, 0.1173, 0.1874, 0.0673)`. Log-likelihood rose from -12,000.21 to -11,568.44 in 9 EM iterations.
+- The complete suite passes (19 tests); Ruff passes.
