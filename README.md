@@ -1,48 +1,85 @@
 # LearnPath
 
-LearnPath is an adaptive learning and knowledge-tracing demo. It estimates a learner's mastery from practice answers, predicts answer correctness, and recommends concepts that are ready to practise. It combines a data-analysis pipeline, Bayesian Knowledge Tracing (BKT), an early-warning experiment, a prerequisite graph, a FastAPI service, and a small browser dashboard.
+**An adaptive practice and knowledge-tracing platform**
 
-## Project status
+LearnPath explores how interaction data can support estimates of student knowledge and guide future practice. It combines experiments on the ASSISTments mathematics dataset with a controlled physics simulator, then applies Bayesian Knowledge Tracing (BKT) in a small interactive service.
 
-The core project (Steps 0–10) is implemented. Step 9 was built and run in Docker Desktop on Windows. Step 10 measures local update performance as the saved student count grows. Optional model and C++ extensions are not part of the core plan.
+## Overview
 
-## Features
+The project prepares student-level datasets, compares answer-prediction models, and evaluates early-warning signals. A prerequisite graph supports practice recommendations. The FastAPI service records answers, updates a learner's estimated mastery, persists progress, and suggests concepts for further practice. A lightweight browser dashboard provides a way to try the service.
 
-- Prepares the ASSISTments 2009–2010 skill-builder dataset and makes deterministic student-level train/validation/test splits.
-- Compares a per-skill average, a history-based logistic regression, and BKT on held-out students.
-- Simulates physics practice with hidden mastery states for controlled model checks.
-- Estimates early risk of low future accuracy from a learner's first N answers.
-- Tracks mastery with BKT and recommends prerequisite-ready physics concepts.
-- Provides a FastAPI service and a browser practice dashboard. Student state is saved to a local JSON snapshot.
-- Includes GitHub Actions checks, Docker support, and a performance benchmark.
+The synthetic physics simulator provides known hidden mastery states for controlled checks of the BKT implementation. Real-data evaluation uses held-out students to reduce leakage between training and evaluation.
 
-## Model results
+## Model evaluation
 
-On held-out ASSISTments students:
+Results on held-out ASSISTments students:
 
-| Method | AUC (higher is better) | Log loss (lower is better) | Brier (lower is better) |
+| Model | AUC ↑ | Log loss ↓ | Brier score ↓ |
 | --- | ---: | ---: | ---: |
-| Skill average | 0.635 | 0.621 | 0.215 |
-| Logistic regression | 0.726 | 0.566 | 0.191 |
-| BKT | 0.718 | 0.588 | 0.198 |
+| Per-skill average | 0.635 | 0.621 | 0.215 |
+| History-based logistic regression | 0.726 | 0.566 | 0.191 |
+| Bayesian Knowledge Tracing | 0.718 | 0.588 | 0.198 |
 
-On held-out synthetic physics students:
+Results on held-out synthetic physics students:
 
-| Method | AUC (higher is better) | Log loss (lower is better) | Brier (lower is better) |
+| Model | AUC ↑ | Log loss ↓ | Brier score ↓ |
 | --- | ---: | ---: | ---: |
-| Skill average | 0.544 | 0.664 | 0.236 |
-| Logistic regression | 0.761 | 0.573 | 0.192 |
-| BKT | 0.767 | 0.544 | 0.183 |
+| Per-skill average | 0.544 | 0.664 | 0.236 |
+| History-based logistic regression | 0.761 | 0.573 | 0.192 |
+| Bayesian Knowledge Tracing | 0.767 | 0.544 | 0.183 |
 
-The logistic model performs best on ASSISTments; BKT performs best on synthetic data generated with BKT-like rules. These are answer-prediction results, not evidence that the system improves learning.
+The logistic model performs best on ASSISTments, while BKT performs best on the synthetic data generated with BKT-like rules. These results measure prediction of answers, not learning gains.
 
-## Early-warning results
+## Early-warning analysis
 
-“At risk” means scoring below 50% on the next 20 unique practice events. Held-out AUC for the logistic warning model was 0.739, 0.783, 0.829, and 0.845 after 5, 10, 20, and 30 attempts. The early-accuracy baseline reached 0.737, 0.777, 0.807, and 0.849. The dataset has no timestamps, so it cannot support a reliable estimate of dropout timing.
+The analysis defines an at-risk outcome as below 50% correct on the next 20 unique practice events. A logistic model uses only a student's first 5, 10, 20, or 30 attempts. Held-out AUC is 0.739, 0.783, 0.829, and 0.845 at those cutoffs. A baseline based on early accuracy scores 0.737, 0.777, 0.807, and 0.849. The data has no timestamps, so this analysis does not measure dropout timing.
 
-## Run locally with Python
+## Interactive demo
 
-Use Python 3.11. From the project folder in PowerShell:
+The dashboard records correct or incorrect answers and displays estimated mastery and suggested practice. The API provides:
+
+| Route | Purpose |
+| --- | --- |
+| `POST /attempt` | Record an answer and update mastery |
+| `GET /mastery/{user_id}` | Retrieve a learner's progress |
+| `GET /recommend/{user_id}` | Retrieve practice recommendations |
+| `GET /concepts` | List concepts in the demo graph |
+
+The demo uses a 13-concept synthetic physics graph and default BKT probabilities. Learner progress is saved in a local JSON snapshot.
+
+## Architecture
+
+- `src/learnpath/`: preprocessing, BKT, graph validation, recommendation, evaluation, risk analysis, persistence, and API logic.
+- `simulator/`: physics concept graph and synthetic student generator.
+- `scripts/`: data exploration, preparation, model evaluation, and analysis tools.
+- `static/`: browser dashboard.
+- `tests/`: automated checks for the pipeline, models, recommendations, simulator, and API.
+- `benchmarks/`: performance benchmark scripts.
+- `reports/`: generated evaluation tables and figures.
+
+## Visual results
+
+### ASSISTments answer prediction calibration
+
+![Calibration plot for ASSISTments test predictions](reports/step5_calibration_assistments.png)
+
+### Synthetic physics answer prediction calibration
+
+![Calibration plot for synthetic physics test predictions](reports/step5_calibration_synthetic.png)
+
+### Early-warning performance
+
+![Early-warning performance by number of initial attempts](reports/step6_at_risk_early_warning.png)
+
+### Update throughput and latency as student count grows
+
+![LearnPath update performance benchmark](reports/benchmark/api_scaling.png)
+
+The benchmark includes answer updating, recommendations, and atomic JSON snapshot writes. It excludes HTTP network and browser time. On one Windows development machine, throughput was 272.92 updates/s with 100 existing students, 114.21 with 500, and 74.96 with 1,000; corresponding p95 update latencies were 5.601 ms, 11.611 ms, and 17.675 ms. These are local measurements, not production capacity claims.
+
+## Run locally
+
+Requires Python 3.11. In PowerShell, from the repository folder:
 
 ```powershell
 python -m venv .venv
@@ -51,57 +88,32 @@ python -m pip install -e ".[dev]"
 python -m uvicorn learnpath.api:app --reload
 ```
 
-Open `http://127.0.0.1:8000/` for the dashboard or `http://127.0.0.1:8000/docs` for interactive API documentation. Stop the server with **Ctrl+C**.
+Open `http://127.0.0.1:8000/` for the dashboard or `http://127.0.0.1:8000/docs` for API documentation. Stop the server with **Ctrl+C**.
 
-## Run with Docker
+### Run with Docker
 
-With Docker Desktop running, use the project folder in PowerShell:
+With Docker Desktop running:
 
 ```powershell
 docker compose up --build
 ```
 
-Open `http://localhost:8000/`. Stop with **Ctrl+C**. The Compose named volume keeps student progress when the container is stopped and started again. To start the already-built image later, run `docker compose up`.
+Open `http://localhost:8000/`. The Compose volume preserves learner progress across container restarts. Stop with **Ctrl+C**; start again with `docker compose up`.
 
-## Tests and code checks
+### Run checks and benchmark
 
 ```powershell
 ruff check .
 pytest
-```
-
-GitHub Actions runs these checks on pushes and pull requests.
-
-## Performance benchmark
-
-Run from the project folder:
-
-```powershell
 python benchmarks/benchmark_api.py
 ```
 
-The script calls the same answer route handler as the API and measures BKT update, recommendation, locking, and atomic JSON snapshot-write time. It reports updates per second and p95 latency at 100, 500, and 1,000 existing students. It excludes HTTP network and browser time. Results and a plot are written under `reports/benchmark/`. Use `--students 100 500 1000 --updates 200` to choose the default run explicitly.
-
-Measured on one local Windows development machine:
-
-| Existing students | Updates per second | Average update (ms) | p95 update (ms) |
-| ---: | ---: | ---: | ---: |
-| 100 | 272.92 | 3.664 | 5.601 |
-| 500 | 114.21 | 8.756 | 11.611 |
-| 1,000 | 74.96 | 13.341 | 17.675 |
-
-These figures depend on the machine and disk. Each update rewrites the full local JSON snapshot, so update time increases as the saved student count grows. This is a small local demo, not a production load test.
+GitHub Actions runs Ruff and pytest for pushes and pull requests. The benchmark writes a CSV and plot under `reports/benchmark/`; options such as student counts and updates per size are available with `python benchmarks/benchmark_api.py --help`.
 
 ## Data and limitations
 
-- Raw and processed data are kept locally under `data/` and are not included in Git. Download the dataset separately using `python scripts/download_data.py` and check the source terms before use or redistribution.
-- The ASSISTments source page did not show a formal license during project review. The source requests that publications cite its dataset page and the relevant ASSISTments paper.
-- The selected dataset has no timestamp. `order_id` is used only as an ordering proxy.
-- Rows with multiple skill tags are expanded, so the same answer can count once for each tagged skill.
-- The dashboard uses the synthetic physics graph and default BKT probabilities, not parameters fitted for every concept.
-- The at-risk model predicts low future accuracy, not dropout, and is not a validated intervention.
-- Recommendations follow a deterministic prerequisite and mastery rule; they are not experimentally validated interventions.
+The ASSISTments data contains no verified timestamps; `order_id` is used as an ordering proxy. Multi-skill responses are expanded to one row per skill and therefore may contribute to multiple skill-level measurements. The risk model predicts low future accuracy rather than dropout, and neither the risk model nor the deterministic prerequisite-aware recommender has been validated as an educational intervention. The interactive demo uses default BKT parameters, not per-concept parameters fitted from the real dataset.
 
-## Project notes
+Raw, processed, and generated student data are kept locally and excluded from Git. Download the ASSISTments dataset separately using `python scripts/download_data.py`. The source page did not provide a formal license in the project review; check its terms before reuse or redistribution. Publications using the dataset should cite its source page and the ASSISTments research paper.
 
-See [`docs/design_notes.md`](docs/design_notes.md) for data findings, modeling choices, and implementation details. Dataset metrics, calibration plots, early-warning results, and benchmark outputs are under `reports/`.
+Detailed data findings and modeling decisions are documented in [`docs/design_notes.md`](docs/design_notes.md).
