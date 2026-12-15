@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -14,7 +15,9 @@ from learnpath.bkt import BKTParameters
 from learnpath.recommender import recommend_concepts
 from learnpath.store import StudentStateStore
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(
+    os.environ.get("LEARNPATH_PROJECT_ROOT", Path(__file__).resolve().parents[2])
+)
 DEFAULT_GRAPH_PATH = PROJECT_ROOT / "simulator" / "physics_graph.json"
 DEFAULT_SNAPSHOT_PATH = PROJECT_ROOT / "data" / "state" / "students.json"
 DASHBOARD_PATH = PROJECT_ROOT / "static" / "index.html"
