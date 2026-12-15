@@ -103,6 +103,17 @@ docker compose up --build
 
 Open `http://localhost:8000/`. The Compose volume preserves learner progress across container restarts. Stop with **Ctrl+C**; start again with `docker compose up`.
 
+#### Reset saved demo data
+
+If I want to clear all learner progress saved by the Docker demo, I run these commands from the repository folder:
+
+```powershell
+docker compose down -v
+docker compose up
+```
+
+The first command removes the Compose volume that stores progress for every learner. This permanently deletes the saved demo records and cannot be undone. In this project, that is the `learnpath_state` volume.
+
 ### Run checks and benchmark
 
 ```text
