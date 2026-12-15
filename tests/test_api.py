@@ -85,3 +85,19 @@ def test_openapi_exposes_the_planned_api_routes() -> None:
         "/recommend/{user_id}",
         "/concepts",
     }
+
+
+def test_slash_learner_id_routes_are_registered_and_accept_id(tmp_path) -> None:
+    snapshot = tmp_path / "students.json"
+    app = create_app(snapshot_path=snapshot)
+    store = app.state.student_store
+    submit = _endpoint(app, "/attempt", "POST")
+    body = submit(
+        AttemptRequest(user_id="class/7", skill_id="vectors", correct=True)
+    )
+    progress = _endpoint(app, "/mastery/{user_id:path}", "GET")("class/7")
+
+    assert body["user_id"] == "class/7"
+    assert progress["user_id"] == "class/7"
+    assert snapshot.exists()
+    assert store.get_student("class/7")["attempt_count"] == 1

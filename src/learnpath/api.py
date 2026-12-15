@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -17,7 +18,7 @@ from learnpath.store import StudentStateStore
 
 PACKAGE_RESOURCES = files("learnpath").joinpath("resources")
 DEFAULT_GRAPH_PATH = Path(str(PACKAGE_RESOURCES.joinpath("physics_graph.json")))
-DEFAULT_SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "data" / "state" / "students.json"
+DEFAULT_STATE_DIR = Path(__file__).resolve().parents[2] / "data" / "state"
 DASHBOARD_PATH = Path(str(PACKAGE_RESOURCES.joinpath("index.html")))
 
 
@@ -48,6 +49,7 @@ def _recommendations_payload(
 def create_app(
     store: StudentStateStore | None = None,
     graph_path: Path = DEFAULT_GRAPH_PATH,
+    snapshot_path: Path | None = None,
 ) -> FastAPI:
     """Create an app instance; tests can inject an isolated store and graph."""
     graph = json.loads(Path(graph_path).read_text(encoding="utf-8"))
@@ -56,7 +58,11 @@ def create_app(
         str(concept): [str(item) for item in items]
         for concept, items in graph["prerequisites"].items()
     }
-    student_store = store or StudentStateStore(DEFAULT_SNAPSHOT_PATH)
+    if store is None:
+        state_dir = Path(os.environ.get("LEARNPATH_STATE_DIR", DEFAULT_STATE_DIR))
+        student_store = StudentStateStore(snapshot_path or state_dir / "students.json")
+    else:
+        student_store = store
     bkt_parameters = BKTParameters()
     app = FastAPI(
         title="LearnPath API",
