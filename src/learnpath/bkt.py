@@ -11,6 +11,7 @@ import pandas as pd
 from scipy.special import logsumexp
 
 _MIN_PROBABILITY = 1e-6
+_MASTERY_CEILING = 1.0 - _MIN_PROBABILITY
 _MAX_GUESS = 0.299
 _MAX_SLIP = 0.099
 
@@ -53,6 +54,11 @@ def update_mastery(
     First Bayes' rule estimates mastery after seeing the answer. Then an
     unmastered student learns with probability T:
     ``P(L)_next = P(L)_posterior + (1 - P(L)_posterior) * T``.
+
+    This version of BKT does not model forgetting, so repeated incorrect
+    answers can converge to a non-zero mastery floor. Keep the result just
+    below 1.0 because floating-point rounding can otherwise turn finite
+    evidence into absolute certainty and make later incorrect answers inert.
     """
     _validate_probability(prior_mastery, "prior_mastery")
     if correct not in (False, True, 0, 1):
@@ -73,7 +79,12 @@ def update_mastery(
         raise ValueError("The observed answer has zero probability under these parameters")
 
     posterior_mastery = known_weight / evidence
-    return posterior_mastery + (1.0 - posterior_mastery) * parameters.learning
+    updated_mastery = posterior_mastery + (
+        1.0 - posterior_mastery
+    ) * parameters.learning
+    if prior_mastery == 1.0 and is_correct:
+        return 1.0
+    return min(updated_mastery, _MASTERY_CEILING)
 
 
 def predict_correct(mastery: float, parameters: BKTParameters) -> float:

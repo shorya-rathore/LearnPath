@@ -101,3 +101,32 @@ def test_slash_learner_id_routes_are_registered_and_accept_id(tmp_path) -> None:
     assert progress["user_id"] == "class/7"
     assert snapshot.exists()
     assert store.get_student("class/7")["attempt_count"] == 1
+
+
+def test_switching_learners_keeps_each_progress_record(tmp_path) -> None:
+    snapshot = tmp_path / "students.json"
+    app = create_app(snapshot_path=snapshot)
+    submit = _endpoint(app, "/attempt", "POST")
+    get_mastery = _endpoint(app, "/mastery/{user_id:path}", "GET")
+
+    submit(AttemptRequest(user_id="student-1", skill_id="vectors", correct=True))
+    submit(
+        AttemptRequest(
+            user_id="student-2", skill_id="electric_charge", correct=False
+        )
+    )
+
+    student_one = get_mastery("student-1")
+    student_two = get_mastery("student-2")
+    restored_app = create_app(snapshot_path=snapshot)
+    restored_get_mastery = _endpoint(
+        restored_app, "/mastery/{user_id:path}", "GET"
+    )
+
+    assert student_one["attempt_count"] == 1
+    assert [skill["skill_id"] for skill in student_one["skills"]] == ["vectors"]
+    assert [skill["attempts"] for skill in student_one["skills"]] == [1]
+    assert student_two["attempt_count"] == 1
+    assert student_two["skills"][0]["skill_id"] == "electric_charge"
+    assert restored_get_mastery("student-1") == student_one
+    assert restored_get_mastery("student-2") == student_two

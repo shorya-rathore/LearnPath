@@ -45,7 +45,10 @@ The dashboard records correct or incorrect answers and displays estimated master
 | `GET /recommend/{user_id}` | Retrieve practice recommendations |
 | `GET /concepts` | List concepts in the demo graph |
 
-The demo uses a 13-concept synthetic physics graph and default BKT probabilities. Learner progress is saved in a local JSON snapshot.
+The demo uses a 13-concept synthetic physics graph and default BKT probabilities. Learner progress is saved in a
+local JSON snapshot. In this interactive demo, I use BKT without forgetting, with a chance to learn on every
+attempt. An incorrect answer may not always lower mastery, and repeated incorrect answers settle at a non-zero
+floor. This is a model assumption, not a claim that a learner cannot forget material in real life.
 
 ## Architecture
 

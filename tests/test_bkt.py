@@ -55,7 +55,43 @@ def test_correct_answer_does_not_lower_mastery_with_sensible_parameters() -> Non
     parameters = BKTParameters(learning=0.2, guess=0.2, slip=0.1)
 
     for mastery in (0.0, 0.1, 0.25, 0.5, 0.9, 1.0):
-        assert update_mastery(mastery, True, parameters) >= mastery
+        updated = update_mastery(mastery, True, parameters)
+        if mastery == 1.0:
+            assert updated == 1.0
+        else:
+            assert updated >= mastery
+
+
+def test_incorrect_answers_can_update_a_numerically_saturated_mastery() -> None:
+    parameters = BKTParameters()
+    for mastery in (0.9, 0.99, 0.999999, 1.0):
+        assert update_mastery(mastery, False, parameters) < mastery
+    assert update_mastery(1.0, False, parameters) == pytest.approx(1.0 - 1e-6)
+
+    mastery = 0.25
+    for _ in range(500):
+        mastery = update_mastery(mastery, True, parameters)
+
+    assert mastery < 1.0
+    after_correct_answers = mastery
+    for _ in range(4):
+        mastery = update_mastery(mastery, False, parameters)
+    assert mastery < after_correct_answers
+
+
+def test_incorrect_answer_can_raise_mastery_below_default_bkt_floor() -> None:
+    parameters = BKTParameters()
+
+    assert update_mastery(0.2, False, parameters) > 0.2
+
+
+def test_repeated_incorrect_answers_converge_to_bkt_no_forgetting_floor() -> None:
+    parameters = BKTParameters()
+    mastery = parameters.initial_mastery
+    for _ in range(100):
+        mastery = update_mastery(mastery, False, parameters)
+
+    assert mastery == pytest.approx(0.2285714285714286)
 
 
 def test_em_likelihood_does_not_decrease() -> None:

@@ -19,7 +19,10 @@
       pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f7f9fb; padding: 1rem; border-radius: 8px; }
       .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
       @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
-      #message { min-height: 1.5rem; color: #a93226; }
+      #message { min-height: 1.5rem; color: #566573; }
+      #message[data-state="error"] { color: #a93226; }
+      #message[data-state="success"] { color: #1e8449; }
+      #message[data-state="warning"] { color: #9a6700; }
     </style>
   </head>
   <body>
@@ -37,6 +40,12 @@
             <select id="concept"></select>
           </div>
         </div>
+        <p class="muted">
+          Each learner ID has separate saved progress. Changing the ID loads that learner’s record.
+          This demo uses BKT without forgetting and includes a chance to learn on every attempt.
+          An incorrect answer may not always lower mastery, and repeated incorrect answers settle
+          at a non-zero floor.
+        </p>
         <button id="correctButton">Record correct answer</button>
         <button id="incorrectButton" class="secondary">Record incorrect answer</button>
         <button id="refreshButton" class="secondary">Refresh progress</button>
@@ -59,48 +68,101 @@
       const message = document.querySelector('#message');
       const mastery = document.querySelector('#mastery');
       const recommendations = document.querySelector('#recommendations');
+      let latestRefresh = 0;
+
+      function showMessage(text, state = 'error') {
+        message.textContent = text;
+        message.dataset.state = text ? state : '';
+      }
 
       async function request(url, options) {
         const response = await fetch(url, options);
-        const data = await response.json();
+        const body = await response.text();
+        let data;
+        try {
+          data = body ? JSON.parse(body) : {};
+        } catch {
+          data = { detail: body };
+        }
         if (!response.ok) {
           const detail = Array.isArray(data.detail)
             ? data.detail.map(item => item.msg).join(' ')
             : data.detail;
-          throw new Error(detail || 'The request failed.');
+          throw new Error(detail || `Request failed (${response.status}).`);
         }
         return data;
       }
 
-      async function refresh() {
-        const id = encodeURIComponent(userId.value.trim());
-        if (!id) throw new Error('Enter a learner ID first.');
+      async function refresh({ announce = true } = {}) {
+        const learnerId = userId.value.trim();
+        if (!learnerId) throw new Error('Enter a learner ID first.');
+        const id = encodeURIComponent(learnerId);
+        const refreshNumber = ++latestRefresh;
+        if (announce) {
+          showMessage(`Loading saved progress for ${learnerId}...`, 'loading');
+          mastery.textContent = `Loading saved progress for ${learnerId}...`;
+          recommendations.textContent = `Loading suggestions for ${learnerId}...`;
+        }
         const [progress, suggestions] = await Promise.all([
           request(`/mastery/${id}`),
           request(`/recommend/${id}`),
         ]);
+        if (refreshNumber !== latestRefresh || learnerId !== userId.value.trim()) {
+          return false;
+        }
         mastery.textContent = JSON.stringify(progress, null, 2);
         recommendations.textContent = JSON.stringify(suggestions.recommendations, null, 2);
-        message.textContent = '';
+        showMessage(announce ? `Saved progress loaded for ${learnerId}.` : '', 'success');
+        return true;
       }
 
       async function recordAnswer(correct) {
+        const learnerId = userId.value.trim();
         try {
+          if (!learnerId) throw new Error('Enter a learner ID first.');
+          showMessage(`Saving answer for ${learnerId}...`, 'loading');
           const result = await request('/attempt', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ user_id: userId.value.trim(), skill_id: concept.value, correct }),
+            body: JSON.stringify({ user_id: learnerId, skill_id: concept.value, correct }),
           });
-          message.textContent = `Prediction before answer: ${(100 * result.predicted_correct).toFixed(1)}% correct. Mastery is now ${(100 * result.mastery).toFixed(1)}%.`;
-          await refresh();
+          let refreshed = false;
+          let refreshError = null;
+          if (userId.value.trim() === learnerId) {
+            try {
+              refreshed = await refresh({ announce: false });
+            } catch (error) {
+              refreshError = error;
+            }
+          }
+          if (refreshError) {
+            showMessage(`Answer saved for ${learnerId}, but progress could not refresh: ${refreshError.message}`, 'warning');
+          } else if (userId.value.trim() !== learnerId) {
+            showMessage(`Answer saved for ${learnerId}. The page now shows ${userId.value.trim() || 'no learner'}; switch back to ${learnerId} to see that record.`, 'success');
+          } else if (refreshed) {
+            showMessage(`Answer saved. Prediction before answer: ${(100 * result.predicted_correct).toFixed(1)}% correct. Mastery is now ${(100 * result.mastery).toFixed(4)}%.`, 'success');
+          } else {
+            showMessage(`Answer saved for ${learnerId}; the current progress view is up to date.`, 'success');
+          }
         } catch (error) {
-          message.textContent = error.message;
+          showMessage(error.message);
         }
+      }
+
+      function refreshAfterLearnerChange() {
+        refresh().catch(error => { showMessage(error.message); });
       }
 
       document.querySelector('#correctButton').addEventListener('click', () => recordAnswer(true));
       document.querySelector('#incorrectButton').addEventListener('click', () => recordAnswer(false));
-      document.querySelector('#refreshButton').addEventListener('click', () => refresh().catch(error => { message.textContent = error.message; }));
+      document.querySelector('#refreshButton').addEventListener('click', refreshAfterLearnerChange);
+      userId.addEventListener('change', refreshAfterLearnerChange);
+      userId.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          refreshAfterLearnerChange();
+        }
+      });
 
       request('/concepts')
         .then(data => {
@@ -112,7 +174,7 @@
           }
           return refresh();
         })
-        .catch(error => { message.textContent = error.message; });
+        .catch(error => { showMessage(error.message); });
     </script>
   </body>
 </html>
