@@ -38,8 +38,10 @@ def test_attempt_updates_mastery_and_persists_snapshot(tmp_path) -> None:
 
 def test_mastery_recommendation_and_concept_routes() -> None:
     app = create_app(store=StudentStateStore("students-test.json"))
-    mastery = _endpoint(app, "/mastery/{user_id}", "GET")("new-student")
-    recommendations = _endpoint(app, "/recommend/{user_id}", "GET")("new-student", 3)
+    mastery = _endpoint(app, "/mastery/{user_id:path}", "GET")("new-student")
+    recommendations = _endpoint(app, "/recommend/{user_id:path}", "GET")(
+        "new-student", 3
+    )
     concepts = _endpoint(app, "/concepts", "GET")()
 
     assert mastery == {"user_id": "new-student", "attempt_count": 0, "skills": []}

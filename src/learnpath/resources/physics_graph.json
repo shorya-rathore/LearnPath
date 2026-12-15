@@ -1,0 +1,32 @@
+{
+  "concepts": [
+    "vectors",
+    "kinematics",
+    "newton_laws",
+    "friction",
+    "circular_motion",
+    "work_energy",
+    "momentum",
+    "electric_charge",
+    "current_electricity",
+    "circuits",
+    "resistance",
+    "ohms_law",
+    "magnetism"
+  ],
+  "prerequisites": {
+    "vectors": [],
+    "kinematics": ["vectors"],
+    "newton_laws": ["vectors", "kinematics"],
+    "friction": ["newton_laws"],
+    "circular_motion": ["kinematics", "newton_laws"],
+    "work_energy": ["newton_laws"],
+    "momentum": ["newton_laws"],
+    "electric_charge": [],
+    "current_electricity": ["electric_charge"],
+    "circuits": ["current_electricity"],
+    "resistance": ["circuits"],
+    "ohms_law": ["current_electricity", "resistance"],
+    "magnetism": ["current_electricity"]
+  }
+}

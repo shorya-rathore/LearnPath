@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -15,12 +15,10 @@ from learnpath.bkt import BKTParameters
 from learnpath.recommender import recommend_concepts
 from learnpath.store import StudentStateStore
 
-PROJECT_ROOT = Path(
-    os.environ.get("LEARNPATH_PROJECT_ROOT", Path(__file__).resolve().parents[2])
-)
-DEFAULT_GRAPH_PATH = PROJECT_ROOT / "simulator" / "physics_graph.json"
-DEFAULT_SNAPSHOT_PATH = PROJECT_ROOT / "data" / "state" / "students.json"
-DASHBOARD_PATH = PROJECT_ROOT / "static" / "index.html"
+PACKAGE_RESOURCES = files("learnpath").joinpath("resources")
+DEFAULT_GRAPH_PATH = Path(str(PACKAGE_RESOURCES.joinpath("physics_graph.json")))
+DEFAULT_SNAPSHOT_PATH = Path(__file__).resolve().parents[2] / "data" / "state" / "students.json"
+DASHBOARD_PATH = Path(str(PACKAGE_RESOURCES.joinpath("index.html")))
 
 
 class AttemptRequest(BaseModel):
@@ -101,7 +99,7 @@ def create_app(
             ),
         }
 
-    @app.get("/mastery/{user_id}")
+    @app.get("/mastery/{user_id:path}")
     def get_mastery(user_id: str) -> dict[str, Any]:
         state = student_store.get_student(user_id)
         return {
@@ -117,7 +115,7 @@ def create_app(
             ],
         }
 
-    @app.get("/recommend/{user_id}")
+    @app.get("/recommend/{user_id:path}")
     def get_recommendations(
         user_id: str,
         limit: int = Query(default=3, ge=1, le=13),

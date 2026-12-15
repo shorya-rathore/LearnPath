@@ -28,7 +28,10 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = [".", "src"]
+
+[tool.setuptools.package-data]
+learnpath = ["resources/*.json", "resources/*.html"]
 
 [tool.ruff]
 line-length = 88

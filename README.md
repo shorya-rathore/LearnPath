@@ -2,13 +2,13 @@
 
 **An adaptive practice and knowledge-tracing platform**
 
-LearnPath explores how interaction data can support estimates of student knowledge and guide future practice. It combines experiments on the ASSISTments mathematics dataset with a controlled physics simulator, then applies Bayesian Knowledge Tracing (BKT) in a small interactive service.
+I built LearnPath to explore how interaction data can estimate student knowledge and guide future practice. I combined experiments on the ASSISTments mathematics dataset with a controlled physics simulator, then applied Bayesian Knowledge Tracing (BKT) in an interactive service.
 
 ## Overview
 
-The project prepares student-level datasets, compares answer-prediction models, and evaluates early-warning signals. A prerequisite graph supports practice recommendations. The FastAPI service records answers, updates a learner's estimated mastery, persists progress, and suggests concepts for further practice. A lightweight browser dashboard provides a way to try the service.
+I prepare student-level datasets, compare answer-prediction models, and evaluate early-warning signals. I use a prerequisite graph to support practice recommendations. My FastAPI service records answers, updates estimated mastery, saves learner progress, and suggests concepts for further practice. I also built a lightweight browser dashboard to try the service.
 
-The synthetic physics simulator provides known hidden mastery states for controlled checks of the BKT implementation. Real-data evaluation uses held-out students to reduce leakage between training and evaluation.
+I use a synthetic physics simulator with known hidden mastery states to check the BKT implementation. For real-data evaluation, I hold out students from training to reduce data leakage.
 
 ## Model evaluation
 
@@ -102,13 +102,13 @@ Open `http://localhost:8000/`. The Compose volume preserves learner progress acr
 
 ### Run checks and benchmark
 
-```powershell
+```text
 ruff check .
-pytest
+python -m pytest
 python benchmarks/benchmark_api.py
 ```
 
-GitHub Actions runs Ruff and pytest for pushes and pull requests. The benchmark writes a CSV and plot under `reports/benchmark/`; options such as student counts and updates per size are available with `python benchmarks/benchmark_api.py --help`.
+The checks work across operating systems when run inside the project's Python environment. I configured GitHub Actions to run Ruff and pytest on pushes and pull requests. The benchmark writes a CSV and plot under `reports/benchmark/`; options such as student counts and updates per size are available with `python benchmarks/benchmark_api.py --help`.
 
 ## Data and limitations
 
